@@ -1,0 +1,155 @@
+diff --git a/lib/src/domain/services/export_service.dart b/lib/src/domain/services/export_service.dart
+--- a/lib/src/domain/services/export_service.dart
++++ b/lib/src/domain/services/export_service.dart
+@@ -8,6 +8,28 @@
+ /// Export des données de vente au format ODS et CSV.
+ class ExportService {
++
++  /// Logs de diagnostic dans la console Web et Android.
++  void _log(String message) {
++    final platform = kIsWeb
++        ? 'WEB'
++        : defaultTargetPlatform.name.toUpperCase();
++
++    debugPrint('[ExportService][$platform] $message');
++  }
++
++  /// Journalisation des erreurs.
++  void _logError(
++    String operation,
++    Object error,
++    StackTrace stackTrace,
++  ) {
++    _log('ERREUR pendant $operation : $error');
++    debugPrint(stackTrace.toString());
++  }
++
++  /// Nettoie le nom du fichier.
++  String _safeFilename(String dayName) {
++    return dayName.replaceAll(
++      RegExp(r'[\\/:*?"<>|]'),
++      '-',
++    );
++  }
++
+   /// Génère un fichier ODS pour une journée de vente.
+@@ -24,19 +46,40 @@
+     required Map<int, List<Map<String, dynamic>>> payments,
+     required Map<int, List<Map<String, dynamic>>> items,
+   }) async {
+-    final dir = await getApplicationDocumentsDirectory();
+-    final filename = 'VENTES_$dayName.ods';
+-    final filePath = p.join(dir.path, filename);
+-
+-    // Création du contenu ODS (ZIP avec XML)
+-    final odsBytes = _buildODS(
+-      transactions: transactions,
+-      payments: payments,
+-      items: items,
+-    );
+-
+-    final file = File(filePath);
+-    await file.writeAsBytes(odsBytes);
+-
+-    return filePath;
++    try {
++      _log('====================================');
++      _log('DÉBUT EXPORT ODS');
++      _log('Date : $dayName');
++      _log('Transactions : ${transactions.length}');
++      _log('Paiements : ${payments.length}');
++      _log('Groupes de produits : ${items.length}');
++
++      final filename = 'VENTES_${_safeFilename(dayName)}';
++
++      _log('Construction du fichier ODS...');
++
++      final odsBytes = _buildODS(
++        transactions: transactions,
++        payments: payments,
++        items: items,
++      );
++
++      _log('ODS généré : ${odsBytes.length} octets');
++      _log('Enregistrement : $filename.ods');
++
++      final result = await FileSaver.instance.saveFile(
++        name: filename,
++        bytes: Uint8List.fromList(odsBytes),
++        fileExtension: 'ods',
++        mimeType: MimeType.custom,
++        customMimeType:
++            'application/vnd.oasis.opendocument.spreadsheet',
++      );
++
++      _log('Export ODS terminé avec succès.');
++      _log('Résultat : $result');
++      _log('====================================');
++
++      return result;
++    } catch (e, stackTrace) {
++      _logError('exportODS', e, stackTrace);
++      rethrow;
++    }
+   }
+@@ -52,18 +95,40 @@
+     required Map<int, List<Map<String, dynamic>>> payments,
+     required Map<int, List<Map<String, dynamic>>> items,
+   }) async {
+-    final dir = await getApplicationDocumentsDirectory();
+-    final filename = 'VENTES_$dayName.csv';
+-    final filePath = p.join(dir.path, filename);
+-
+-    final csvContent = _buildCSV(
+-      transactions: transactions,
+-      payments: payments,
+-      items: items,
+-    );
+-
+-    final file = File(filePath);
+-    await file.writeAsString(csvContent);
+-
+-    return filePath;
++    try {
++      _log('====================================');
++      _log('DÉBUT EXPORT CSV');
++      _log('Date : $dayName');
++      _log('Transactions : ${transactions.length}');
++      _log('Paiements : ${payments.length}');
++      _log('Groupes de produits : ${items.length}');
++
++      final filename = 'VENTES_${_safeFilename(dayName)}';
++
++      _log('Construction du fichier CSV...');
++
++      final csvContent = _buildCSV(
++        transactions: transactions,
++        payments: payments,
++        items: items,
++      );
++
++      final csvBytes = Uint8List.fromList(
++        utf8.encode(csvContent),
++      );
++
++      _log('CSV généré : ${csvBytes.length} octets');
++      _log('Enregistrement : $filename.csv');
++
++      final result = await FileSaver.instance.saveFile(
++        name: filename,
++        bytes: csvBytes,
++        fileExtension: 'csv',
++        mimeType: MimeType.custom,
++        customMimeType: 'text/csv',
++      );
++
++      _log('Export CSV terminé avec succès.');
++      _log('Résultat : $result');
++      _log('====================================');
++
++      return result;
++    } catch (e, stackTrace) {
++      _logError('exportCSV', e, stackTrace);
++      rethrow;
++    }
+   }
