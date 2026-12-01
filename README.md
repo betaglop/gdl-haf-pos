@@ -3,6 +3,16 @@
 Application Flutter de gestion des ventes ponctuelles (marchés, salons, événements).
 Fonctionne 100 % hors ligne. Données stockées localement (SQLite).
 
+## Utilisation
+
+1. On créé un catalogue en important un fichier CSV (structure indiquée dans l'appli)
+2. On ouvre une journée
+    2.1. On créé une transaction, on ajoute des produits à la main ou en utilisant la caméra du téléphone comme scanner de QRCode / codes à barres
+    2.2. On enregistre le paiement
+3. On clôture une journée en cliquant sur "exporter"
+4. On récupère un fichier ODS comprenant toutes les infos de la journée (qu'il est alors possible de réimporter ailleurs dans son système d'information)
+5. etc. 
+
 ## Structure du projet
 
 ```
